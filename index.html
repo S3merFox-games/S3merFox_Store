@@ -125,19 +125,24 @@
     <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
       <div>
         <h2 class="text-3xl md:text-5xl font-black uppercase italic">НАШ <span class="text-orange-neon">КАТАЛОГ</span></h2>
-        <p class="text-gray-500 mt-2">Выбирай свой идеальный мерч</p>
+        <p class="text-gray-500 mt-2">Остатки синхронизируются в реальном времени</p>
       </div>
       <!-- Фильтры -->
       <div class="flex flex-wrap gap-2">
-        <button onclick="filterProducts('all')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon bg-orange-neon text-dark-900 transition-all duration-300">Все</button>
-        <button onclick="filterProducts('hoodies')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon/30 text-white hover:border-orange-neon transition-all duration-300">Худи</button>
-        <button onclick="filterProducts('tshirts')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon/30 text-white hover:border-orange-neon transition-all duration-300">Футболки</button>
-        <button onclick="filterProducts('stickers')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon/30 text-white hover:border-orange-neon transition-all duration-300">Стикеры</button>
+        <button onclick="window.filterProducts('all')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon bg-orange-neon text-dark-900 transition-all duration-300">Все</button>
+        <button onclick="window.filterProducts('hoodies')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon/30 text-white hover:border-orange-neon transition-all duration-300">Худи</button>
+        <button onclick="window.filterProducts('tshirts')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon/30 text-white hover:border-orange-neon transition-all duration-300">Футболки</button>
+        <button onclick="window.filterProducts('stickers')" class="category-btn px-4 py-2 text-xs font-bold uppercase tracking-widest border border-orange-neon/30 text-white hover:border-orange-neon transition-all duration-300">Стикеры</button>
       </div>
     </div>
 
+    <!-- Индикатор загрузки с сервера -->
+    <div id="loadingIndicator" class="text-center py-12 text-orange-neon font-black tracking-widest uppercase animate-pulse">
+      Подключение к серверу базы данных...
+    </div>
+
     <!-- Сетка продуктов -->
-    <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 hidden">
       <!-- Генерируется через JS -->
     </div>
   </main>
@@ -192,7 +197,7 @@
       </div>
 
       <!-- Форма оформления -->
-      <form id="orderForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+      <form id="orderForm" onsubmit="window.handleFormSubmit(event)" class="space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="space-y-2">
             <label class="block text-xs font-black uppercase tracking-widest text-gray-400">ФИО Получателя (Полностью)</label>
@@ -218,8 +223,8 @@
             </div>
             <!-- Быстрые переключатели городов -->
             <div class="flex gap-2">
-              <button type="button" onclick="focusCity('moscow')" class="px-3 py-1 bg-dark-800 hover:bg-orange-neon hover:text-dark-900 border border-orange-neon/30 text-xs font-bold uppercase transition">Москва</button>
-              <button type="button" onclick="focusCity('spb')" class="px-3 py-1 bg-dark-800 hover:bg-orange-neon hover:text-dark-900 border border-orange-neon/30 text-xs font-bold uppercase transition">Спб</button>
+              <button type="button" onclick="window.focusCity('moscow')" class="px-3 py-1 bg-dark-800 hover:bg-orange-neon hover:text-dark-900 border border-orange-neon/30 text-xs font-bold uppercase transition">Москва</button>
+              <button type="button" onclick="window.focusCity('spb')" class="px-3 py-1 bg-dark-800 hover:bg-orange-neon hover:text-dark-900 border border-orange-neon/30 text-xs font-bold uppercase transition">Спб</button>
             </div>
           </div>
           
@@ -232,7 +237,7 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <!-- Поле адреса (Автозаполняемое, заблокировано для ввода координат, только текст!) -->
+          <!-- Поле адреса -->
           <div class="md:col-span-3 space-y-2">
             <label class="block text-xs font-black uppercase tracking-widest text-gray-400">Выбранный адрес (Автозаполнение с карты)</label>
             <input type="text" id="custAddress" required readonly placeholder="Кликните на карту для определения точного адреса" class="w-full p-3 bg-dark-800/50 border border-orange-neon/30 text-white rounded-none focus:outline-none italic text-sm cursor-not-allowed">
@@ -252,7 +257,7 @@
           </div>
           <div class="flex justify-between text-xs text-gray-400">
             <span>Доставка почтой:</span>
-            <span>250 ₽</span>
+            <span id="modalDeliveryCost">0 ₽</span>
           </div>
           <div class="flex justify-between text-lg font-black uppercase tracking-wider border-t border-orange-neon/20 pt-2">
             <span>К оплате:</span>
@@ -270,11 +275,11 @@
   </div>
 
   <!-- Невидимая форма для интеграции с ЮMoney Quickpay -->
-  <form id="yoomoneyForm" method="POST" action="https://yoomoney.ru/quickpay/confirm.xml" target="_blank" class="hidden">
+  <form id="yoomoneyForm" method="POST" action="https://yoomoney.ru/quickpay/confirm.xml" class="hidden">
     <input type="hidden" name="receiver" id="ymReceiver" value="">
     <input type="hidden" name="quickpay-form" value="shop">
     <input type="hidden" name="targets" id="ymTargets" value="">
-    <input type="hidden" name="paymentType" value="AC"> <!-- Оплата картой -->
+    <input type="hidden" name="paymentType" value="AC">
     <input type="hidden" name="sum" id="ymSum" value="">
     <input type="hidden" name="successURL" id="ymSuccessUrl" value="">
   </form>
@@ -304,7 +309,7 @@
       <div id="delivery">
         <h4 class="text-xs font-black uppercase tracking-widest text-orange-neon mb-4">Доставка</h4>
         <p class="text-sm text-gray-400 leading-relaxed font-light">
-          Все товары отправляются почтой. Стоимость отправки фиксированная — <strong>250 ₽</strong>. Доставка осуществляется до выбранного вами адреса в Москве или Санкт-Петербурге.
+          Все товары отправляются почтой. Стоимость отправки рассчитывается как <strong>250 ₽ за каждую единицу товара</strong>. Доставка осуществляется до выбранного вами адреса в Москве или Санкт-Петербурге.
         </p>
       </div>
     </div>
@@ -313,179 +318,265 @@
     </div>
   </footer>
 
-  <script>
-    // ==========================================
-    // НАСТРОЙКИ МАГАЗИНА (ПЕРЕДУСТАНОВКИ)
-    // ==========================================
-    // Сюда необходимо вставить URL развертывания веб-приложения Google Apps Script
-    const GOOGLE_SCRIPT_URL = ""; 
-    
-    // Номер твоего кошелька ЮMoney (например, 410012345678901)
-    const YOOMONEY_WALLET = "4100118837320070"; 
+  <!-- ИНТЕГРАЦИЯ БЭКЕНДА (Firebase) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot, updateDoc, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // База товаров
-    const PRODUCTS = [
+    // ==========================================
+    // ТВОИ НАСТРОЙКИ (Вставляй свои данные сюда)
+    // ==========================================
+    const GOOGLE_SCRIPT_URL = ""; // Сюда ссылку на Google Script
+    const YOOMONEY_WALLET = "4100119457170321"; // Сюда номер кошелька
+
+    // НАЧАЛЬНЫЕ ТОВАРЫ (Они загрузятся в базу данных при первом запуске)
+    const INITIAL_PRODUCTS = [
       {
-        id: "h1",
-        title: "Худи 'Neon Cyber Fox'",
-        category: "hoodies",
-        price: 4990,
+        id: "h1", title: "Худи 'Neon Cyber Fox'", category: "hoodies", price: 4990, stock: 12, 
         image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80",
         desc: "Плотный премиум хлопок, оверсайз крой, дерзкий неоновый принт на спине."
       },
       {
-        id: "h2",
-        title: "Худи 'Deep Night Shimmer'",
-        category: "hoodies",
-        price: 5490,
+        id: "h2", title: "Худи 'Deep Night Shimmer'", category: "hoodies", price: 5490, stock: 65, 
         image: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=format&fit=crop&w=600&q=80",
         desc: "Элементы светоотражения, глубокий черный оттенок, двойной капюшон."
       },
       {
-        id: "t1",
-        title: "Футболка 'Toxic Fox Spark'",
-        category: "tshirts",
-        price: 2490,
+        id: "t1", title: "Футболка 'Toxic Fox Spark'", category: "tshirts", price: 2490, stock: 0, 
         image: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80",
         desc: "Свободный крой, принт шелкография, яркий контрастный дизайн."
       },
       {
-        id: "t2",
-        title: "Базовая черная футболка 'S3merFox'",
-        category: "tshirts",
-        price: 1990,
+        id: "t2", title: "Базовая черная футболка 'S3merFox'", category: "tshirts", price: 1990, stock: 48, 
         image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=600&q=80",
         desc: "Классика уличного стиля с минималистичным лого на груди."
       },
       {
-        id: "s1",
-        title: "Мега Стикерпак 'Fox Outlaw' (15 шт.)",
-        category: "stickers",
-        price: 590,
+        id: "s1", title: "Мега Стикерпак 'Fox Outlaw' (15 шт.)", category: "stickers", price: 590, stock: 150, 
         image: "https://images.unsplash.com/photo-1572375995501-4b0894dbe0d1?auto=format&fit=crop&w=600&q=80",
         desc: "Виниловые влагостойкие наклейки для ноутбука, скейта или авто."
       },
       {
-        id: "s2",
-        title: "Мини Стикерпак 'Neon Dreams'",
-        category: "stickers",
-        price: 350,
+        id: "s2", title: "Мини Стикерпак 'Neon Dreams'", category: "stickers", price: 350, stock: 0, 
         image: "https://images.unsplash.com/photo-1608155686393-8fdd966d784d?auto=format&fit=crop&w=600&q=80",
         desc: "Эксклюзивные голографические наклейки, переливающиеся на солнце."
       }
     ];
 
-    // ==========================================
-    // ЛОКАЛЬНОЕ СОСТОЯНИЕ (STATE)
-    // ==========================================
+    // Инициализация облачной базы данных Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyAJEwLUmsVakJcnaadj6X2T6cdMgo4AkcE",
+      authDomain: "s3merfox-store.firebaseapp.com",
+      databaseURL: "https://s3merfox-store-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "s3merfox-store",
+      storageBucket: "s3merfox-store.firebasestorage.app",
+      messagingSenderId: "37112540719",
+      appId: "1:37112540719:web:237f562e9692e60d8fa0da"
+    };
+
+    // Инициализация всех модулей Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Глобальные переменные
+    let PRODUCTS = []; 
     let cart = [];
     let activeFilter = 'all';
-    
-    // Переменные Яндекс Карт
-    let myMap;
-    let myPlacemark;
-    const defaultCoords = [55.751574, 37.573856]; // Москва по дефолту
+    let myMap, myPlacemark;
+    const defaultCoords = [55.751574, 37.573856]; 
 
-    // Инициализация
+    // Авторизация сервера
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (error) {
+        console.error("Ошибка авторизации Firebase:", error);
+      }
+    };
+
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
-      renderProducts();
       initUIListeners();
+      initAuth(); // Запуск связи с сервером
+    });
+
+    // Слушатель состояния сервера и обновление остатков в реальном времени
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      
+      const productsRef = collection(db, 'products');
+
+      // Подключаемся к базе данных
+      onSnapshot(productsRef, (snapshot) => {
+        if (snapshot.empty) {
+          // Если база пустая (самый первый запуск), загружаем в нее INITIAL_PRODUCTS
+          INITIAL_PRODUCTS.forEach(async (p) => {
+            await setDoc(doc(db, 'products', p.id), p);
+          });
+        } else {
+          // Если данные есть, получаем актуальные остатки с сервера
+          PRODUCTS = snapshot.docs.map(doc => doc.data());
+          
+          // Скрываем индикатор загрузки, показываем сетку
+          document.getElementById('loadingIndicator').classList.add('hidden');
+          document.getElementById('productsGrid').classList.remove('hidden');
+          
+          renderProducts(); // Обновляем витрину
+          updateCartUI();   // Обновляем корзину (вдруг товар раскупили, пока он лежал в корзине)
+        }
+      }, (error) => {
+        console.error("Ошибка сервера:", error);
+      });
+
+      // Логика списания остатков после успешной оплаты
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('payment') === 'success') {
+        const pendingOrder = JSON.parse(localStorage.getItem('s3merfox_pending_order'));
+        
+        if (pendingOrder) {
+          // Списываем купленные товары с сервера
+          pendingOrder.forEach(async (cartItem) => {
+            const productRef = doc(db, 'products', cartItem.product.id);
+            // Безопасное вычитание на сервере
+            await updateDoc(productRef, {
+              stock: increment(-cartItem.qty)
+            }).catch(e => console.error("Ошибка списания:", e));
+          });
+          
+          localStorage.removeItem('s3merfox_pending_order');
+          setTimeout(() => showToast("Оплата успешно завершена! Ваш заказ принят.", "success"), 500);
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
     });
 
     // ==========================================
-    // ОТРИСОВКА ИНТЕРФЕЙСА (UI REDNERING)
+    // ОТРИСОВКА ИНТЕРФЕЙСА
     // ==========================================
     function renderProducts() {
       const grid = document.getElementById('productsGrid');
       grid.innerHTML = '';
-
       const filtered = PRODUCTS.filter(p => activeFilter === 'all' || p.category === activeFilter);
 
       filtered.forEach(p => {
+        const isOutOfStock = p.stock <= 0;
+        const isLowStock = p.stock > 0 && p.stock < 50;
+
+        let stockHtml = '';
+        if (isOutOfStock) {
+          stockHtml = `<span class="text-[10px] font-black uppercase tracking-widest text-red-500 border border-red-500/30 bg-red-500/10 px-2 py-1 rounded-sm">Распродано</span>`;
+        } else if (isLowStock) {
+          stockHtml = `<span class="text-[10px] font-black uppercase tracking-widest text-orange-neon border border-orange-neon bg-orange-neon/10 px-2 py-1 rounded-sm animate-pulse shadow-neon-orange-sm">Осталось всего ${p.stock} шт!</span>`;
+        } else {
+          stockHtml = `<span class="text-[10px] font-bold uppercase tracking-widest text-gray-400 border border-gray-700 bg-dark-800 px-2 py-1 rounded-sm">В наличии: ${p.stock} шт.</span>`;
+        }
+
+        const buttonHtml = isOutOfStock 
+          ? `<span class="px-4 py-2 border border-gray-700 text-gray-600 text-xs font-bold uppercase tracking-wider cursor-not-allowed">Нет в наличии</span>`
+          : `<button onclick="window.addToCart('${p.id}')" class="px-4 py-2 bg-dark-900 hover:bg-orange-neon hover:text-dark-900 border border-orange-neon text-orange-neon text-xs font-bold uppercase tracking-wider transition-all duration-300">
+              Купить
+            </button>`;
+
         const card = document.createElement('div');
         card.className = "bg-dark-800 border border-orange-neon/10 hover:border-orange-neon/50 transition-all duration-300 group hover:shadow-neon-orange flex flex-col justify-between";
         card.innerHTML = `
           <div>
             <div class="relative overflow-hidden aspect-square bg-dark-900">
-              <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100">
-              <span class="absolute top-3 left-3 px-3 py-1 bg-dark-950 text-orange-neon border border-orange-neon text-[10px] font-black uppercase tracking-widest">
+              <img src="${p.image}" alt="${p.title}" class="w-full h-full object-cover ${isOutOfStock ? 'opacity-30' : 'group-hover:scale-105 transition-transform duration-500 opacity-80 group-hover:opacity-100'}">
+              <span class="absolute top-3 left-3 px-3 py-1 bg-dark-950 text-orange-neon border border-orange-neon text-[10px] font-black uppercase tracking-widest z-20">
                 ${p.category === 'hoodies' ? 'Худи' : p.category === 'tshirts' ? 'Футболка' : 'Наклейка'}
               </span>
+              ${isOutOfStock ? `
+                <div class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+                  <span class="font-black text-red-500 text-2xl tracking-widest uppercase italic border-4 border-red-500 px-4 py-1 transform -rotate-12 bg-dark-900/80 shadow-[0_0_20px_rgba(239,68,68,0.4)]">Sold Out</span>
+                </div>
+              ` : ''}
             </div>
-            <div class="p-6 space-y-2">
-              <h3 class="text-lg font-bold tracking-tight text-white group-hover:text-orange-neon transition-colors duration-300">${p.title}</h3>
-              <p class="text-xs text-gray-400 font-light leading-relaxed">${p.desc}</p>
+            <div class="p-6 space-y-3 flex-grow">
+              <div class="flex items-center">${stockHtml}</div>
+              <h3 class="text-lg font-bold tracking-tight ${isOutOfStock ? 'text-gray-500' : 'text-white group-hover:text-orange-neon'} transition-colors duration-300">${p.title}</h3>
+              <p class="text-xs text-gray-500 font-light leading-relaxed">${p.desc}</p>
             </div>
           </div>
           <div class="p-6 pt-0 flex items-center justify-between mt-auto">
-            <span class="text-xl font-black text-white">${p.price} ₽</span>
-            <button onclick="addToCart('${p.id}')" class="px-4 py-2 bg-dark-900 hover:bg-orange-neon hover:text-dark-900 border border-orange-neon text-orange-neon text-xs font-bold uppercase tracking-wider transition-all duration-300">
-              Купить
-            </button>
+            <span class="text-xl font-black ${isOutOfStock ? 'text-gray-600 line-through' : 'text-white'}">${p.price} ₽</span>
+            ${buttonHtml}
           </div>
         `;
         grid.appendChild(card);
       });
     }
 
-    function filterProducts(cat) {
+    // Экспорт функций в глобальную область видимости (нужно для HTML onclick)
+    window.filterProducts = function(cat) {
       activeFilter = cat;
       const buttons = document.querySelectorAll('.category-btn');
       buttons.forEach(btn => {
         btn.classList.remove('bg-orange-neon', 'text-dark-900');
         btn.classList.add('text-white', 'border-orange-neon/30');
       });
-
-      // Подсветка активной категории
       event.target.classList.add('bg-orange-neon', 'text-dark-900');
       event.target.classList.remove('text-white', 'border-orange-neon/30');
-
       renderProducts();
-    }
+    };
 
-    // ==========================================
-    // РАБОТА С КОРЗИНОЙ
-    // ==========================================
-    function addToCart(id) {
+    window.addToCart = function(id) {
       const prod = PRODUCTS.find(p => p.id === id);
+      if (!prod || prod.stock <= 0) {
+        showToast("Этого товара временно нет в наличии", "warning");
+        return;
+      }
       const existing = cart.find(item => item.product.id === id);
-
       if (existing) {
+        if (existing.qty >= prod.stock) {
+          showToast(`Доступно только ${prod.stock} шт. этого товара`, "warning");
+          return;
+        }
         existing.qty += 1;
       } else {
         cart.push({ product: prod, qty: 1 });
       }
-
       updateCartUI();
       showToast(`«${prod.title}» добавлен в корзину`, "success");
-    }
+    };
 
     function updateCartUI() {
       const cartCount = document.getElementById('cartCount');
       const cartItemsList = document.getElementById('cartItemsList');
-      const cartSubtotal = document.getElementById('cartSubtotal');
-      const deliveryCost = document.getElementById('deliveryCost');
-      const cartTotal = document.getElementById('cartTotal');
       const checkoutBtn = document.getElementById('checkoutBtn');
 
       let totalItems = 0;
       let subtotal = 0;
-
       cartItemsList.innerHTML = '';
+
+      // Валидация корзины на случай, если серверные остатки изменились
+      cart.forEach(item => {
+        const currentServerProduct = PRODUCTS.find(p => p.id === item.product.id);
+        if (currentServerProduct) {
+           if (item.qty > currentServerProduct.stock) {
+              item.qty = currentServerProduct.stock; // Ограничиваем тем, что осталось на складе
+           }
+        }
+      });
+      cart = cart.filter(item => item.qty > 0); // Удаляем, если обнулилось
 
       if (cart.length === 0) {
         cartItemsList.innerHTML = `
           <div class="flex flex-col items-center justify-center h-full text-center py-12 space-y-4">
             <i data-lucide="frown" class="w-12 h-12 text-gray-600"></i>
             <p class="text-sm text-gray-500 uppercase tracking-widest font-black">Корзина пуста</p>
-            <p class="text-xs text-gray-600">Добавьте что-нибудь из каталога, чтобы сделать заказ</p>
           </div>
         `;
         cartCount.textContent = '0';
-        cartSubtotal.textContent = '0 ₽';
-        deliveryCost.textContent = '0 ₽';
-        cartTotal.textContent = '0 ₽';
+        document.getElementById('cartSubtotal').textContent = '0 ₽';
+        document.getElementById('deliveryCost').textContent = '0 ₽';
+        document.getElementById('cartTotal').textContent = '0 ₽';
         checkoutBtn.disabled = true;
         lucide.createIcons();
         return;
@@ -494,7 +585,6 @@
       cart.forEach(item => {
         totalItems += item.qty;
         subtotal += item.product.price * item.qty;
-
         const cartItemEl = document.createElement('div');
         cartItemEl.className = "flex items-center gap-4 bg-dark-800 p-4 border border-orange-neon/5 relative group";
         cartItemEl.innerHTML = `
@@ -503,152 +593,95 @@
             <h4 class="text-sm font-bold text-white pr-6">${item.product.title}</h4>
             <div class="text-xs text-gray-400 font-black">${item.product.price} ₽</div>
             <div class="flex items-center gap-2 pt-1">
-              <button onclick="changeQty('${item.product.id}', -1)" class="w-6 h-6 border border-orange-neon/20 hover:border-orange-neon text-white flex items-center justify-center text-xs">-</button>
+              <button onclick="window.changeQty('${item.product.id}', -1)" class="w-6 h-6 border border-orange-neon/20 hover:border-orange-neon text-white">-</button>
               <span class="text-xs font-black text-orange-neon">${item.qty}</span>
-              <button onclick="changeQty('${item.product.id}', 1)" class="w-6 h-6 border border-orange-neon/20 hover:border-orange-neon text-white flex items-center justify-center text-xs">+</button>
+              <button onclick="window.changeQty('${item.product.id}', 1)" class="w-6 h-6 border border-orange-neon/20 hover:border-orange-neon text-white">+</button>
             </div>
           </div>
-          <button onclick="removeFromCart('${item.product.id}')" class="absolute top-4 right-4 text-gray-500 hover:text-orange-neon transition">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
+          <button onclick="window.removeFromCart('${item.product.id}')" class="absolute top-4 right-4 text-gray-500 hover:text-orange-neon transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
         `;
         cartItemsList.appendChild(cartItemEl);
       });
 
-      // 250 рублей фиксировано за доставку почтой
-      const deliveryPrice = 250; 
+      const deliveryPrice = 250 * totalItems; 
       const totalAmount = subtotal + deliveryPrice;
 
       cartCount.textContent = totalItems;
-      cartSubtotal.textContent = `${subtotal} ₽`;
-      deliveryCost.textContent = `${deliveryPrice} ₽`;
-      cartTotal.textContent = `${totalAmount} ₽`;
+      document.getElementById('cartSubtotal').textContent = `${subtotal} ₽`;
+      document.getElementById('deliveryCost').textContent = `${deliveryPrice} ₽`;
+      document.getElementById('cartTotal').textContent = `${totalAmount} ₽`;
       checkoutBtn.disabled = false;
 
-      // Синхронизация с полями в модалке заказа
       document.getElementById('modalSubtotal').textContent = `${subtotal} ₽`;
+      document.getElementById('modalDeliveryCost').textContent = `${deliveryPrice} ₽`;
       document.getElementById('modalTotal').textContent = `${totalAmount} ₽`;
-
       lucide.createIcons();
     }
 
-    function changeQty(id, change) {
+    window.changeQty = function(id, change) {
       const item = cart.find(item => item.product.id === id);
       if (item) {
-        item.qty += change;
-        if (item.qty <= 0) {
-          removeFromCart(id);
-        } else {
-          updateCartUI();
+        const prod = PRODUCTS.find(p => p.id === id);
+        if (change > 0 && prod && item.qty >= prod.stock) {
+          showToast(`Доступно только ${prod.stock} шт. на складе`, "warning");
+          return;
         }
+        item.qty += change;
+        if (item.qty <= 0) window.removeFromCart(id);
+        else updateCartUI();
       }
-    }
+    };
 
-    function removeFromCart(id) {
+    window.removeFromCart = function(id) {
       cart = cart.filter(item => item.product.id !== id);
       updateCartUI();
-      showToast("Товар удален из корзины", "info");
-    }
+    };
 
     // ==========================================
-    // ЛОГИКА ОКНА ОФОРМЛЕНИЯ И ИНТЕРФЕЙСА
+    // ЛОГИКА ОКНА И КАРТЫ
     // ==========================================
     function initUIListeners() {
-      const cartBtn = document.getElementById('cartBtn');
-      const closeCartBtn = document.getElementById('closeCartBtn');
-      const cartDrawer = document.getElementById('cartDrawer');
       const modalBackdrop = document.getElementById('modalBackdrop');
-
-      const checkoutBtn = document.getElementById('checkoutBtn');
-      const checkoutModal = document.getElementById('checkoutModal');
-      const closeCheckoutBtn = document.getElementById('closeCheckoutBtn');
-
-      // Открытие корзины
-      cartBtn.addEventListener('click', () => {
-        cartDrawer.classList.remove('translate-x-full');
+      document.getElementById('cartBtn').addEventListener('click', () => {
+        document.getElementById('cartDrawer').classList.remove('translate-x-full');
         modalBackdrop.classList.remove('hidden');
       });
-
-      // Закрытие корзины
-      closeCartBtn.addEventListener('click', closeCart);
-      modalBackdrop.addEventListener('click', () => {
-        closeCart();
-        closeCheckout();
-      });
-
-      function closeCart() {
-        cartDrawer.classList.add('translate-x-full');
+      const closeCart = () => {
+        document.getElementById('cartDrawer').classList.add('translate-x-full');
         modalBackdrop.classList.add('hidden');
-      }
+      };
+      document.getElementById('closeCartBtn').addEventListener('click', closeCart);
+      
+      const closeCheckout = () => {
+        document.getElementById('checkoutModal').classList.add('hidden');
+        document.getElementById('checkoutModal').classList.remove('flex');
+        modalBackdrop.classList.add('hidden');
+      };
+      document.getElementById('closeCheckoutBtn').addEventListener('click', closeCheckout);
+      
+      modalBackdrop.addEventListener('click', () => { closeCart(); closeCheckout(); });
 
-      // Открытие оформления заказа
-      checkoutBtn.addEventListener('click', () => {
+      document.getElementById('checkoutBtn').addEventListener('click', () => {
         closeCart();
-        checkoutModal.classList.remove('hidden');
-        checkoutModal.classList.add('flex');
+        document.getElementById('checkoutModal').classList.remove('hidden');
+        document.getElementById('checkoutModal').classList.add('flex');
         modalBackdrop.classList.remove('hidden');
-        
-        // Переинициализируем карту в модальном окне
         setTimeout(initYandexMap, 200);
       });
-
-      // Закрытие оформления
-      closeCheckoutBtn.addEventListener('click', closeCheckout);
-
-      function closeCheckout() {
-        checkoutModal.classList.add('hidden');
-        checkoutModal.classList.remove('flex');
-        modalBackdrop.classList.add('hidden');
-      }
     }
 
-    // ==========================================
-    // ИНТЕГРАЦИЯ ЯНДЕКС КАРТ С ПОЛНЫМ ГЕОКОДЕРОМ
-    // ==========================================
     function initYandexMap() {
       const mapLoader = document.getElementById('mapLoader');
-      
-      if (!window.ymaps) {
-        mapLoader.textContent = "Ошибка: Яндекс.Карты не загружены";
-        return;
-      }
-
+      if (!window.ymaps) { mapLoader.textContent = "Ошибка: Яндекс.Карты не загружены"; return; }
       ymaps.ready(() => {
         mapLoader.classList.add('hidden');
-        
-        // Очищаем старую карту, если она была создана
-        if (myMap) {
-          myMap.destroy();
-        }
-
-        // Создаем карту в контейнере "map"
-        myMap = new ymaps.Map("map", {
-          center: defaultCoords,
-          zoom: 11,
-          controls: ['zoomControl']
-        });
-
-        // Создаем интерактивную метку, которую можно таскать по карте
-        myPlacemark = new ymaps.Placemark(defaultCoords, {
-          iconCaption: 'Определяем адрес...'
-        }, {
-          preset: 'islands#orangeGlyphIcon',
-          iconGlyph: 'home',
-          draggable: true
-        });
-
+        if (myMap) myMap.destroy();
+        myMap = new ymaps.Map("map", { center: defaultCoords, zoom: 11, controls: ['zoomControl'] });
+        myPlacemark = new ymaps.Placemark(defaultCoords, { iconCaption: 'Определяем адрес...' }, { preset: 'islands#orangeGlyphIcon', iconGlyph: 'home', draggable: true });
         myMap.geoObjects.add(myPlacemark);
-
-        // Получаем адрес при первой загрузке
         getAddress(defaultCoords);
 
-        // Событие перетаскивания метки
-        myPlacemark.events.add('dragend', function () {
-          const coords = myPlacemark.geometry.getCoordinates();
-          getAddress(coords);
-        });
-
-        // Событие клика по карте
+        myPlacemark.events.add('dragend', function () { getAddress(myPlacemark.geometry.getCoordinates()); });
         myMap.events.add('click', function (e) {
           const coords = e.get('coords');
           myPlacemark.geometry.setCoordinates(coords);
@@ -657,96 +690,64 @@
       });
     }
 
-    // Определение адреса СЛОВАМИ (Геокодирование)
     function getAddress(coords) {
       myPlacemark.properties.set('iconCaption', 'Ищем адрес...');
       document.getElementById('custAddress').value = "Ищем адрес...";
-
       ymaps.geocode(coords, { results: 1 }).then(function (res) {
         const firstGeoObject = res.geoObjects.get(0);
-        
         if (firstGeoObject) {
-          // Получаем строго словесный адрес
           const fullAddress = firstGeoObject.getAddressLine();
-          
-          // Проверяем, что адрес определился строкой и не пуст
-          if (fullAddress && typeof fullAddress === 'string' && fullAddress.trim() !== '') {
-            // Подставляем только слова адреса
+          if (fullAddress && fullAddress.trim() !== '') {
             document.getElementById('custAddress').value = fullAddress;
-            myPlacemark.properties.set({
-              iconCaption: firstGeoObject.getLocalities().length ? firstGeoObject.getLocalities().join(', ') : 'Выбранная точка',
-              balloonContent: fullAddress
-            });
-          } else {
-            handleGeocodeFallback();
-          }
-        } else {
-          handleGeocodeFallback();
-        }
-      }).catch(function (err) {
-        console.error("Ошибка геокодирования:", err);
-        handleGeocodeFallback();
-      });
+            myPlacemark.properties.set({ iconCaption: firstGeoObject.getLocalities().length ? firstGeoObject.getLocalities().join(', ') : 'Выбранная точка', balloonContent: fullAddress });
+          } else handleGeocodeFallback();
+        } else handleGeocodeFallback();
+      }).catch(handleGeocodeFallback);
     }
 
-    // Резервная обработка, исключающая координаты!
     function handleGeocodeFallback() {
-      // Ни в коем случае не пишем сюда цифры координат! Просим пользователя ввести адрес вручную.
       document.getElementById('custAddress').value = "Пожалуйста, выберите другую точку или укажите адрес";
       document.getElementById('custAddress').removeAttribute('readonly');
       document.getElementById('custAddress').classList.remove('cursor-not-allowed', 'bg-dark-800/50');
       document.getElementById('custAddress').classList.add('bg-dark-800', 'border-red-500');
       myPlacemark.properties.set('iconCaption', 'Адрес не определен');
-      showToast("Не удалось определить точный адрес. Пожалуйста, введите его вручную в поле ввода.", "info");
     }
 
-    // Быстрый фокус на города Москва и Санкт-Петербург
-    function focusCity(city) {
+    window.focusCity = function(city) {
       if (!myMap) return;
-
-      const moscowCoords = [55.751574, 37.573856];
-      const spbCoords = [59.939095, 30.315868];
-      const targetCoords = (city === 'moscow') ? moscowCoords : spbCoords;
-
+      const targetCoords = (city === 'moscow') ? [55.751574, 37.573856] : [59.939095, 30.315868];
       myMap.setCenter(targetCoords, 11);
       myPlacemark.geometry.setCoordinates(targetCoords);
       getAddress(targetCoords);
-      showToast(`Карта сфокусирована на г. ${city === 'moscow' ? 'Москва' : 'Санкт-Петербург'}`, "info");
-    }
+    };
 
     // ==========================================
-    // ОТПРАВКА ДАННЫХ И ИНТЕГРАЦИЯ ЮМОNEY
+    // ФИНАЛЬНАЯ ОТПРАВКА И ЮMONEY
     // ==========================================
-    function handleFormSubmit(event) {
+    window.handleFormSubmit = function(event) {
       event.preventDefault();
-
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const email = document.getElementById('custEmail').value.trim();
       const address = document.getElementById('custAddress').value.trim();
       const appt = document.getElementById('custAppt').value.trim();
 
-      // Проверка заполненности адреса текстом
       if (!address || address === "Ищем адрес..." || address === "Пожалуйста, выберите другую точку или укажите адрес") {
         showToast("Укажите корректный точный адрес на карте!", "warning");
         return;
       }
 
-      // Собираем полное описание заказа
       const orderItemsStr = cart.map(item => `${item.product.title} (x${item.qty})`).join(', ');
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
       const subtotal = cart.reduce((sum, item) => sum + (item.product.price * item.qty), 0);
-      const deliveryPrice = 250;
+      const deliveryPrice = 250 * totalItems;
       const totalSum = subtotal + deliveryPrice;
-
-      // Объединенный адрес доставки
       const fullDeliveryAddress = `${address}${appt ? ', Кв./Офис: ' + appt : ''}`;
 
-      // Блокируем кнопку отправки на время процесса
       const submitBtn = document.getElementById('submitOrderBtn');
       submitBtn.disabled = true;
       submitBtn.innerHTML = `<span>Минутку, оформляем...</span>`;
 
-      // 1. Сначала шлем данные заказа в Google Apps Script (если указана ссылка)
       if (GOOGLE_SCRIPT_URL) {
         const formData = new URLSearchParams();
         formData.append('name', name);
@@ -757,109 +758,60 @@
         formData.append('total', `${totalSum} ₽`);
 
         fetch(GOOGLE_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
+          method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: formData.toString()
-        })
-        .then(() => {
-          proceedToPayment(totalSum, orderItemsStr);
-        })
-        .catch(err => {
-          console.error("Ошибка при отправке в Google Таблицу:", err);
+        }).then(() => proceedToPayment(totalSum, orderItemsStr))
+          .catch(() => {
           showToast("Ошибка сохранения заказа в таблицу, но вы перенаправляетесь на оплату", "warning");
-          setTimeout(() => {
-            proceedToPayment(totalSum, orderItemsStr);
-          }, 2000);
+          setTimeout(() => proceedToPayment(totalSum, orderItemsStr), 2000);
         });
       } else {
-        // Если веб-хук не настроен, сразу ведем на оплату
-        showToast("Тестовый режим (Google Script URL не задан). Перенаправляем на оплату...", "info");
-        setTimeout(() => {
-          proceedToPayment(totalSum, orderItemsStr);
-        }, 1500);
+        setTimeout(() => proceedToPayment(totalSum, orderItemsStr), 1500);
       }
-    }
+    };
 
-    // Переход к оплате ЮMoney
     function proceedToPayment(sum, description) {
       const ymForm = document.getElementById('yoomoneyForm');
-      const ymReceiver = document.getElementById('ymReceiver');
-      const ymTargets = document.getElementById('ymTargets');
-      const ymSum = document.getElementById('ymSum');
-      const ymSuccessUrl = document.getElementById('ymSuccessUrl');
+      document.getElementById('ymReceiver').value = YOOMONEY_WALLET;
+      document.getElementById('ymTargets').value = `S3merFox Store: Заказ - ${description.substring(0, 50)}...`;
+      document.getElementById('ymSum').value = sum;
+      
+      // СОХРАНЯЕМ ВРЕМЕННЫЙ ЗАКАЗ И СТАВИМ ССЫЛКУ ВОЗВРАТА
+      localStorage.setItem('s3merfox_pending_order', JSON.stringify(cart));
+      document.getElementById('ymSuccessUrl').value = window.location.href.split('?')[0] + "?payment=success";
 
-      // Настройка формы ЮMoney
-      ymReceiver.value = YOOMONEY_WALLET;
-      ymTargets.value = `S3merFox Store: Заказ - ${description.substring(0, 50)}...`;
-      ymSum.value = sum; // Сумма до копейки совпадает с Итого в корзине!
-      ymSuccessUrl.value = window.location.href; // Возврат на сайт после оплаты
-
-      showToast("Заказ сформирован! Перенаправляем на защищенный шлюз оплаты ЮMoney...", "success");
+      showToast("Заказ сформирован! Перенаправляем на защищенный шлюз ЮMoney...", "success");
 
       setTimeout(() => {
-        // Сбрасываем корзину
         cart = [];
         updateCartUI();
         document.getElementById('checkoutModal').classList.add('hidden');
         document.getElementById('checkoutModal').classList.remove('flex');
         document.getElementById('modalBackdrop').classList.add('hidden');
 
-        // Сброс кнопки
         const submitBtn = document.getElementById('submitOrderBtn');
         submitBtn.disabled = false;
         submitBtn.innerHTML = `<i data-lucide="credit-card" class="w-5 h-5"></i><span>Оплатить и подтвердить</span>`;
         lucide.createIcons();
 
-        // Отправка формы ЮMoney (откроется в новой вкладке)
-        ymForm.submit();
+        ymForm.submit(); // Переход на Юmoney
       }, 1500);
     }
 
-    // ==========================================
-    // ВСПОМОГАТЕЛЬНЫЕ КРАСИВЫЕ TOAST УВЕДОМЛЕНИЯ
-    // ==========================================
     function showToast(message, type = "info") {
       const container = document.getElementById('toastContainer');
       const toast = document.createElement('div');
-      
-      let bg = "bg-dark-800 border-gray-600";
-      let icon = "info";
-      let textCol = "text-white";
+      let bg = "bg-dark-800 border-gray-600", icon = "info", textCol = "text-white";
 
-      if (type === "success") {
-        bg = "bg-dark-800 border-orange-neon";
-        icon = "check-circle";
-        textCol = "text-orange-neon";
-      } else if (type === "warning") {
-        bg = "bg-dark-800 border-red-500";
-        icon = "alert-triangle";
-        textCol = "text-red-500";
-      }
+      if (type === "success") { bg = "bg-dark-800 border-orange-neon"; icon = "check-circle"; textCol = "text-orange-neon"; } 
+      else if (type === "warning") { bg = "bg-dark-800 border-red-500"; icon = "alert-triangle"; textCol = "text-red-500"; }
 
       toast.className = `${bg} ${textCol} border px-5 py-4 shadow-neon-orange-sm flex items-center gap-3 transition-all duration-300 transform translate-y-2 pointer-events-auto max-w-sm`;
-      toast.innerHTML = `
-        <i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i>
-        <span class="text-xs font-bold uppercase tracking-wider">${message}</span>
-      `;
-
+      toast.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5 shrink-0"></i><span class="text-xs font-bold uppercase tracking-wider">${message}</span>`;
       container.appendChild(toast);
       lucide.createIcons();
-
-      // Анимация появления
-      setTimeout(() => {
-        toast.classList.remove('translate-y-2');
-      }, 10);
-
-      // Исчезновение
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => {
-          toast.remove();
-        }, 300);
-      }, 4000);
+      setTimeout(() => toast.classList.remove('translate-y-2'), 10);
+      setTimeout(() => { toast.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => toast.remove(), 300); }, 4000);
     }
   </script>
 </body>
